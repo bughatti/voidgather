@@ -2,6 +2,8 @@
 
 **Works on:** WoW Midnight · WoW Forever
 
+> **Please update (December 7, 2026):** on WoW Forever, a bug could get your Void sharing stuck on "blocked" (the Players online box) for up to an hour, so your addons stopped finding other Void players. This version fixes it, and keeps out people who try to take over the sharing channel, without ever marking innocent players. Update in the CurseForge app.
+
 > **New: VoidNet.** All six Void network addons (VoidLayer, VoidSweep, VoidQuest, VoidGather, VoidBounty, VoidDungeon) now share one channel on WoW Forever, so you reach more players. Versions from before November 10, 2026 can't share at all: please update (the CurseForge app does it for you).
 
 **Remembers every mining, herb, skinning and lumber spot you gather, shares them with other players, and shows them all on your map.**

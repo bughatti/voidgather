@@ -89,7 +89,7 @@ do
     -- 5: VoidCheatSheet is retail only (its WoW Forever sheets are in VoidDungeon, 2026-11-15): left
     --    out on WoW Forever again
     -- 7: right-click on the hub button opens the VoidHub window (Libs\VoidHub), Shift+right-click the older panel
-    local QUICK_VERSION = 8   -- 8 (2026-12-11): VoidCraft in the Professions group
+    local QUICK_VERSION = 10   -- 10 (2026-12-21): an addon's parts as lines under it (launcher.parts: VoidBars' five), and the old separate entries they replace hidden; 9 (2026-12-21): the VoidBars merge's names (Bars & combat, Rotation key, Party & raid frames); 8 (2026-12-11): VoidCraft in the Professions group
     if (_G.__VoidQuickVersion or 0) < QUICK_VERSION then
         _G.__VoidQuickVersion = QUICK_VERSION
         local Q = {}
@@ -106,9 +106,9 @@ do
             { "VoidLayer", "Layers", 1 }, { "VoidSweep", "Map radar", 1 },
             { "VoidGear", "Gear", 2 }, { "VoidBags", "Bags", 2 }, { "VoidAH", "Auction House", 2 },
             { "VoidProf", "Professions", 3 }, { "VoidCraft", "Crafting", 3 }, { "VoidGather", "Gathering", 3 }, { "VoidFisher", "Fishing", 3 },
-            { "VoidBars", "Action bars", 4 }, { "VoidTank", "Tank tools", 4 },
-            { "VoidSequencer", "Sequencer", 4 }, { "VoidPlates", "Nameplates", 4 },
-            { "VoidFrames", "Party frames", 4 }, { "VoidCheatSheet", "Cheat sheets", 4, true },
+            { "VoidBars", "Bars & combat", 4 }, { "VoidTank", "Tank tools", 4 },
+            { "VoidSequencer", "Rotation key", 4 }, { "VoidPlates", "Nameplates", 4 },
+            { "VoidFrames", "Party & raid frames", 4 }, { "VoidCheatSheet", "Cheat sheets", 4, true },
             { "VoidRaidTools", "Raid tools", 4, true }, { "VoidRaidToolsReader", "VRT reader", 4, true },
             { "VoidComp", "Comp tool", 4 },
             { "VoidHonor", "PvP rank", 5 }, { "VoidBounty", "Bounties", 5 }, { "VoidScout", "Scout", 5 }, { "VoidPug", "Pug tracker", 5 },
@@ -157,13 +157,28 @@ do
             for _, list in pairs(toggles) do table.sort(list, function(a, b) return (a.order or 0) < (b.order or 0) end) end
             local groups, known = {}, {}
             for gi = 1, #GROUPS do groups[gi] = { name = GROUPS[gi], addons = {} } end
+            -- an addon's parts (launcher.parts: a list, or a function giving one): lines under it that open each part
+            -- (the user, 12-21: VoidBars' pieces sat all over the drawer, "i just want it cleaner"). A part can say
+            -- which old addon it replaces (part.addon): that one's own entry isn't listed again.
+            local parts, replaced = {}, {}
+            for name, l in pairs(_G.VoidHubLaunchers or {}) do
+                if type(l) == "table" and l.parts then
+                    local ok, list = true, l.parts
+                    if type(list) == "function" then ok, list = pcall(list) end
+                    if ok and type(list) == "table" then
+                        parts[name] = list
+                        for _, p in ipairs(list) do if p.addon then replaced[p.addon] = true end end
+                    end
+                end
+            end
             for _, a in ipairs(ADDONS) do
                 local name = a[1]
                 known[name] = true
                 local open, launcher = opener(name)
                 local sw = toggles[name]
-                if (open or sw) and not (FOREVER and a[4]) then
-                    table.insert(groups[a[3]].addons, { name = name, label = a[2], open = open, icon = iconOf(name, launcher), toggles = sw or {} })
+                if (open or sw) and not (FOREVER and a[4]) and not (replaced[name] and not sw) then
+                    table.insert(groups[a[3]].addons, { name = name, label = a[2], open = open, icon = iconOf(name, launcher),
+                        toggles = sw or {}, parts = parts[name] })
                 end
             end
             for owner, list in pairs(toggles) do   -- switches of an addon this list doesn't know
@@ -179,7 +194,7 @@ do
         ------------------------------------------------------------------
         -- rows (reused): kind = "group" | "addon" | "toggle"
         ------------------------------------------------------------------
-        local rows, COL_W, ROW_H = {}, 230, { group = 20, addon = 22, toggle = 18 }
+        local rows, COL_W, ROW_H = {}, 230, { group = 20, addon = 22, toggle = 18, part = 18 }
 
         local function flip(e)
             local pending = afterCombat[e]
@@ -233,6 +248,9 @@ do
                 if self.kind == "addon" then
                     GameTooltip:SetText("|cff00c7ff" .. self.a.name .. "|r")
                     GameTooltip:AddLine(self.a.open and "Click to open" or "No window: its switches are below", 1, 1, 1)
+                elseif self.kind == "part" then
+                    GameTooltip:SetText(self.p.label, 1, 1, 1)
+                    GameTooltip:AddLine(self.p.tip or "Click to open", 0.8, 0.8, 0.8, true)
                 else
                     GameTooltip:SetText(self.e.label, 1, 1, 1)
                     if self.e.tip then GameTooltip:AddLine(self.e.tip, 0.8, 0.8, 0.8, true) end
@@ -244,6 +262,10 @@ do
                 if self.kind == "addon" and self.a.open then
                     box:Hide()
                     local ok, err = pcall(self.a.open, button)
+                    if not ok then geterrorhandler()(err) end
+                elseif self.kind == "part" and self.p.onClick then
+                    box:Hide()
+                    local ok, err = pcall(self.p.onClick, button)
                     if not ok then geterrorhandler()(err) end
                 elseif self.kind == "toggle" then
                     flip(self.e)
@@ -274,6 +296,7 @@ do
                 local block = { { kind = "group", g = g } }
                 for _, a in ipairs(g.addons) do
                     block[#block + 1] = { kind = "addon", a = a }
+                    for _, p in ipairs(a.parts or {}) do block[#block + 1] = { kind = "part", p = p } end
                     for _, e in ipairs(a.toggles) do block[#block + 1] = { kind = "toggle", e = e } end
                 end
                 items[#items + 1] = block
@@ -289,7 +312,7 @@ do
                 for _, it in ipairs(b) do
                     n = n + 1
                     local r = row(n)
-                    r.kind, r.a, r.e = it.kind, it.a, it.e
+                    r.kind, r.a, r.e, r.p = it.kind, it.a, it.e, it.p
                     local h = ROW_H[it.kind]
                     r:SetSize(COL_W, h)
                     r:ClearAllPoints()
@@ -307,6 +330,12 @@ do
                         r.text:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
                         r.text:SetPoint("RIGHT", -6, 0)
                         r.text:SetText(it.a.open and it.a.label or ("|cffa0a0a8" .. it.a.label .. "|r"))
+                    elseif it.kind == "part" then
+                        -- a part: a plain line under its addon that opens it (no switch)
+                        r.text:SetFontObject("GameFontHighlightSmall")
+                        r.text:SetPoint("LEFT", 32, 0)
+                        r.text:SetPoint("RIGHT", -6, 0)
+                        r.text:SetText("|cffc8c8d0" .. it.p.label .. "|r")
                     else
                         r.text:SetFontObject("GameFontHighlightSmall")
                         r.text:SetPoint("LEFT", 32, 0)

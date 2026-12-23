@@ -2,7 +2,7 @@
 
 **Works on:** WoW Midnight · WoW Forever
 
-> **Please update (December 8, 2026):** on WoW Forever, Void sharing could still show "blocked" (the Players online box) for up to an hour after a loading screen, so your addons stopped finding other Void players. This version tries the channel again instead. Update in the CurseForge app.
+> **Please update (December 22, 2026):** on WoW Forever, Void sharing could get stuck on "blocked": the old per-addon channels and refused ones filled every chat channel slot the game allows. Void addons now use one channel only and clean up after themselves. Older versions only reach each other, so update all your Void addons in the CurseForge app.
 
 > **New: VoidNet.** All six Void network addons (VoidLayer, VoidSweep, VoidQuest, VoidGather, VoidBounty, VoidDungeon) now share one channel on WoW Forever, so you reach more players. Versions from before November 10, 2026 can't share at all: please update (the CurseForge app does it for you).
 
